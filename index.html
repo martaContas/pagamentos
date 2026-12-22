@@ -14,6 +14,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Instrument Sa
 h1,h2,.num{font-family:var(--d);font-weight:800;line-height:1.05;margin:0}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
 [hidden]{display:none!important}
@@ -88,6 +89,18 @@ li.vencido .dt{background:var(--red);color:#fff}li.pago .dt{opacity:.55}
 .op button{min-height:38px;padding:0 10px;font-size:14px;background:var(--card);border:1px solid var(--line)}
 .op .pg{background:var(--ok);color:#fff;border-color:transparent}.op .ex{color:var(--redt)}
 @media(max-width:600px){li{grid-template-columns:56px minmax(0,1fr)}.rt{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;text-align:start}.op{margin:0}}
+.per{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.per button,#rel .bts button{padding:0 14px}
+.per button{background:var(--card);border:1px solid var(--line)}
+.per button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#rel{margin:8px 0 30px}
+#relTit{font-size:26px;margin-top:24px}
+#relTot{font-size:clamp(40px,9vw,60px);margin-top:4px}
+#relRes{color:var(--mut);margin:4px 0 12px}
+.dia{display:flex;justify-content:space-between;gap:10px;font-weight:700;background:var(--card);padding:8px 10px;border-radius:8px;margin-top:14px}
+.lin{display:flex;justify-content:space-between;gap:12px;padding:10px;border-bottom:1px solid var(--line);break-inside:avoid}
+.lin b{white-space:nowrap}.lin .v{color:var(--redt);font-weight:700}.lin .p{color:var(--ok);font-weight:700}
+@media print{@page{margin:14mm}body>*:not(main){display:none!important}main>*:not(#pags){display:none!important}#pags>*:not(#rel){display:none!important}#rel .g,#rel .per,#rel .bts{display:none!important}.dia{break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}.lin{padding:6px 10px}body{font-size:12px}.wrap{max-width:none;padding:0}}
 .vazio{display:block;padding:24px 0;color:var(--mut)}
 footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);font-size:14px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:center}
 
@@ -157,7 +170,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);fon
   <div class="p"><b>Pagos neste mês</b><div class="num" id="sP">R$ 0,00</div><span id="sPn">0 contas</span></div>
 </section>
 
-<section aria-label="Pagamentos">
+<section id="pags" aria-label="Pagamentos">
   <div class="bar">
     <div class="tabs" id="tabs">
       <button type="button" data-f="abertos" aria-pressed="true">A pagar</button>
@@ -165,6 +178,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);fon
       <button type="button" data-f="semana" aria-pressed="false">Esta semana</button>
       <button type="button" data-f="pagos" aria-pressed="false">Pagos</button>
       <button type="button" data-f="todos" aria-pressed="false">Todos</button>
+      <button type="button" data-f="relatorio" aria-pressed="false">Relatório</button>
     </div>
     <select id="fTipo" aria-label="Tipo de conta" class="sec"><option value="">Fixas e variáveis</option><option value="fixa">Só fixas</option><option value="variavel">Só variáveis</option></select>
     <input id="busca" type="search" placeholder="Buscar fornecedor, descrição…" aria-label="Buscar">
@@ -172,6 +186,20 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);fon
   </div>
   <p id="aviso"></p>
   <ul id="lista"></ul>
+  <div id="rel" hidden>
+    <div class="per" id="relPer" role="group" aria-label="Período">
+      <button type="button" data-p="0">Este mês</button><button type="button" data-p="1">Próximo mês</button><button type="button" data-p="-1">Mês passado</button>
+    </div>
+    <div class="g">
+      <label>Do dia<input id="relDe" type="date"></label>
+      <label>Até o dia<input id="relAte" type="date"></label>
+      <label>Contas<select id="relSit"><option value="abertas">A pagar (pelo vencimento)</option><option value="pagas">Pagas (pelo dia do pagamento)</option><option value="todas">Todas (pelo vencimento)</option></select></label>
+      <label>Tipo<select id="relTipo"><option value="">Fixas e variáveis</option><option value="fixa">Só fixas</option><option value="variavel">Só variáveis</option></select></label>
+      <label>Fornecedor<input id="relForn" type="search" list="dlForn" autocomplete="off" placeholder="Todos"></label>
+    </div>
+    <div class="bts"><button class="pri" type="button" id="relPdf">Imprimir ou salvar PDF</button><button class="sec" type="button" id="relEnv">Enviar</button><button class="sec" type="button" id="relCsv">Baixar planilha</button></div>
+    <div id="relOut" aria-live="polite"></div>
+  </div>
 </section>
 <footer><span>Os dados ficam na sua conta (mesmo login do Minhas contas).</span><button id="sair" class="sec" type="button">Sair desta conta</button></footer>
 </main>
@@ -445,10 +473,12 @@ function visiveis(){
 }
 const soma=a=>a.reduce((s,p)=>s+(Number(p.valor)||0),0);
 function render(){
+  const rl=filtro==='relatorio';$('#rel').hidden=!rl;for(const q of ['#lista','#fTipo','#busca','#csv'])$(q).hidden=rl;
   const all=todos(),mes=hoje().slice(0,7);
   const ab=all.filter(p=>p.sit!=='pago'),ve=all.filter(p=>p.sit==='vencido'),se=all.filter(p=>p.sit==='semana'),de=all.filter(p=>p.sit==='aberto'),pm=all.filter(p=>p.sit==='pago'&&String(p.pagoEm||'').startsWith(mes));
   $('#tAberto').textContent=brl(soma(ab));$('#tAbertoN').textContent=ab.length?contas(ab.length)+' a pagar':'nenhum pagamento em aberto';
   for(const[k,a]of[['V',ve],['S',se],['A',de],['P',pm]]){$('#s'+k).textContent=brl(soma(a));$('#s'+k+'n').textContent=contas(a.length)}
+  if(rl){renderRel();return}
   const v=visiveis();
   if(!v.length){$('#lista').innerHTML=`<li class="vazio">${items.size?'Nenhum pagamento neste filtro.':'Nenhum pagamento ainda. Toque em "Ler código de barras" e aponte para o boleto, ou toque em Falar e diga, por exemplo: "Distribuidora de Peças, 1.250 reais, dia 10".'}</li>`;return}
   $('#lista').innerHTML=v.map(p=>{
@@ -464,13 +494,50 @@ function render(){
       <div class="sit">${NOME[p.sit]}${p.sit==='pago'&&p.pagoEm?' em '+esc(br(p.pagoEm)):''}</div></div>
       <div class="rt"><div class="vl">${esc(brl(p.valor))}</div><div class="op">${ops}</div></div></li>`}).join('');
 }
-$('#csv').onclick=()=>{
-  const all=todos().sort((a,b)=>String(a.vencimento).localeCompare(String(b.vencimento)));if(!all.length){toast('Nada para exportar ainda.');return}
+function baixarCsv(all,nome){
   const L=all.map(p=>({'Tipo':p.tipo==='fixa'?'Fixa':'Variável','Fornecedor':p.fornecedor||'','Descrição':p.descricao||'','Categoria':p.categoria||'','Forma':p.forma||'','Valor':(Number(p.valor)||0).toFixed(2).replace('.',','),'Vencimento':br(p.vencimento),'Situação':NOME[p.sit],'Pago em':br(p.pagoEm),'Código':p.codigo?'="'+p.codigo+'"':'','Observação':p.obs||''}));
   const cab=Object.keys(L[0]);const q=s=>/[;"\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':s;
   const csv='\ufeff'+[cab.join(';'),...L.map(r=>cab.map(c=>q(String(r[c]))).join(';'))].join('\r\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='pagamentos-mecanica-prime-'+hoje()+'.csv';document.body.appendChild(a);a.click();a.remove();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nome+'.csv';document.body.appendChild(a);a.click();a.remove();
+}
+$('#csv').onclick=()=>{
+  const all=todos().sort((a,b)=>String(a.vencimento).localeCompare(String(b.vencimento)));if(!all.length){toast('Nada para exportar ainda.');return}
+  baixarCsv(all,'pagamentos-mecanica-prime-'+hoje());
 };
+
+/* ===== relatório por período ===== */
+const mesPer=n=>{const d=new Date();return[iso(new Date(d.getFullYear(),d.getMonth()+n,1)),iso(new Date(d.getFullYear(),d.getMonth()+n+1,0))]};
+[$('#relDe').value,$('#relAte').value]=mesPer(0);
+const relData=p=>$('#relSit').value==='pagas'?p.pagoEm:p.vencimento;
+function relDados(){
+  const de=$('#relDe').value,ate=$('#relAte').value,sit=$('#relSit').value,tp=$('#relTipo').value,fo=semAc($('#relForn').value.trim().toLowerCase());
+  if(!de||!ate)return{erro:'Escolha a data de início e a data final.'};
+  if(de>ate)return{erro:'A data de início está depois da data final.'};
+  const a=todos().filter(p=>{const d=relData(p);return d&&d>=de&&d<=ate&&(sit==='todas'||(sit==='pagas')===(p.sit==='pago'))&&(!tp||(p.tipo==='fixa'?'fixa':'variavel')===tp)&&(!fo||semAc(String(p.fornecedor||'').toLowerCase()).includes(fo))})
+    .sort((x,y)=>relData(x).localeCompare(relData(y))||String(x.fornecedor).localeCompare(String(y.fornecedor),'pt'));
+  const dias=new Map();for(const p of a){const d=relData(p);if(!dias.has(d))dias.set(d,[]);dias.get(d).push(p)}
+  const partes=[];const tipo=$('#relTipo').value;if(tipo)partes.push(tipo==='fixa'?'só fixas':'só variáveis');if(fo)partes.push('fornecedor: '+$('#relForn').value.trim());
+  return{a,dias,de,ate,sit,titulo:{abertas:'Contas a pagar',pagas:'Contas pagas',todas:'Todas as contas'}[sit],per:br(de)+' a '+br(ate)+(partes.length?' · '+partes.join(' · '):'')};
+}
+function relResumo(r){const f=r.a.filter(p=>p.tipo==='fixa'),v=r.a.filter(p=>p.tipo!=='fixa');const x=[contas(r.a.length),'Fixas '+brl(soma(f)),'Variáveis '+brl(soma(v))];
+  if(r.sit==='todas'){const pg=r.a.filter(p=>p.sit==='pago');x.push('Pago '+brl(soma(pg)),'Falta pagar '+brl(soma(r.a.filter(p=>p.sit!=='pago'))))}
+  const ve=r.a.filter(p=>p.sit==='vencido');if(ve.length)x.push('Vencido '+brl(soma(ve)));return x}
+function renderRel(){
+  for(const b of $('#relPer').children){const[d,t]=mesPer(+b.dataset.p);b.setAttribute('aria-pressed',d===$('#relDe').value&&t===$('#relAte').value)}
+  const r=relDados(),o=$('#relOut');
+  for(const q of ['#relPdf','#relEnv','#relCsv'])$(q).disabled=!r.a||!r.a.length;
+  if(r.erro){o.innerHTML=`<p>${r.erro}</p>`;return}
+  o.innerHTML=`<h2 id="relTit">${r.titulo} · Mecânica Prime</h2><div>${esc(r.per)}</div><div class="num" id="relTot">${esc(brl(soma(r.a)))}</div><p id="relRes">${relResumo(r).map(esc).join(' · ')}</p>`
+   +(r.a.length?[...r.dias].map(([d,l])=>`<div class="dia"><span>${br(d)}</span><span>${esc(brl(soma(l)))}</span></div>`+l.map(p=>`<div class="lin"><div><div class="nm">${esc(p.fornecedor||'Sem nome')}</div><div class="ds">${esc([p.tipo==='fixa'?'Fixa':'Variável',p.forma||'Boleto',p.descricao,p.categoria].filter(Boolean).join(' · '))}${p.sit==='vencido'?' · <span class="v">Vencido</span>':p.sit==='pago'&&r.sit==='todas'?' · <span class="p">Pago em '+esc(br(p.pagoEm))+'</span>':''}</div></div><b>${esc(brl(p.valor))}</b></div>`).join('')).join(''):'<p>Nenhuma conta neste período.</p>');
+}
+$('#relPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;[$('#relDe').value,$('#relAte').value]=mesPer(+b.dataset.p);renderRel()};
+for(const q of ['#relDe','#relAte','#relSit','#relTipo','#relForn'])$(q).addEventListener('input',renderRel);
+const relNome=r=>'relatorio-mecanica-prime-'+r.de+'-a-'+r.ate;
+$('#relPdf').onclick=()=>{const r=relDados();if(!r.a?.length)return;const t=document.title;document.title=relNome(r);addEventListener('afterprint',()=>document.title=t,{once:true});window.print()};
+$('#relCsv').onclick=()=>{const r=relDados();if(r.a?.length)baixarCsv(r.a,relNome(r))};
+$('#relEnv').onclick=async()=>{const r=relDados();if(!r.a?.length)return;
+  const t='*'+r.titulo+' · Mecânica Prime*\n'+r.per+'\n\n'+[...r.dias].map(([d,l])=>'*'+br(d)+'*\n'+l.map(p=>(p.fornecedor||'Sem nome')+': '+brl(p.valor)+(p.sit==='vencido'?' (vencido)':p.sit==='pago'&&r.sit==='todas'?' (pago)':'')).join('\n')).join('\n\n')+'\n\n*Total: '+brl(soma(r.a))+'* ('+contas(r.a.length)+')';
+  try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Relatório copiado. Agora cole no WhatsApp ou no e-mail.')}}catch(e){if(e.name!=='AbortError')toast('Não consegui enviar.')}};
 setInterval(()=>{if(pronto&&!$('#rev').contains(document.activeElement))render()},60000);
 
 /* ===== nuvem (Firebase, mesmo login do Minhas contas) ===== */
