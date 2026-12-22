@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pagamentos Mecânica Prime</title>
+<meta name="theme-color" content="#ff4a1c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mut:#5f5753;--line:#e7e2df;--card:#f5f2f0;--red:#ff4a1c;--redt:#c9330b;--ok:#0a7343;--d:'Sofia Sans Condensed',Impact,'Arial Narrow',sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Instrument Sans',system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,.num{font-family:var(--d);font-weight:800;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+
+#entrada{position:fixed;inset:0;z-index:50;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px}
+#entrada .cx{width:100%;max-width:380px}
+#entrada h1{font-size:44px}#entrada p{margin:8px 0 18px}
+#entForm label{display:block;font-weight:600;margin:12px 0 4px}
+#entForm input{width:100%;min-height:48px;border-radius:10px;border:0;padding:0 12px;color:#111}
+#entForm button{width:100%;margin-top:18px;background:#111;color:#fff;min-height:50px}
+#entMsg{font-weight:600}
+
+header{background:var(--red);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 92px}
+header .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+header h1{font-size:clamp(34px,7vw,50px)}
+header p{margin:4px 0 0;opacity:.92}
+.aberto{text-align:end}@media(max-width:600px){.aberto{text-align:start}}.aberto .num{font-size:clamp(40px,9vw,68px)}.aberto small{display:block;font-weight:600;opacity:.92}
+#nuvem{font-size:13px;font-weight:600;opacity:.9}
+
+.cap{background:var(--bg);border-radius:18px;margin-top:-70px;padding:18px;box-shadow:0 10px 40px rgb(0 0 0/.14);border:1px solid var(--line)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.acts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;border-radius:14px;background:#111;color:#fff;font-weight:700;font-size:16px;padding:8px;line-height:1.2}
+.acts .mic{background:var(--red)}.acts .mic.on{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgb(255 74 28/.3)}}
+.acts svg{width:30px;height:30px}
+.livre{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.livre textarea{flex:1 1 300px;min-height:80px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.livre button{background:var(--ink);color:#fff}
+.mini{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.mini label,.mini button{background:none;color:var(--redt);font-weight:700;padding:0;min-height:36px;display:inline-flex;align-items:center;cursor:pointer;text-decoration:underline}
+#st{font-weight:600;color:var(--redt);margin:4px 2px 0}#st:empty{display:none}
+
+#rev{margin-top:20px;border:2px solid var(--red);border-radius:18px;padding:18px}
+#rev h2{font-size:30px}#revNota{margin:4px 0 14px;color:var(--mut)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.g label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.g .w{grid-column:1/-1}
+.g .chk{flex-direction:row;align-items:center;gap:10px;font-weight:600}.g .chk input{width:22px;min-height:22px}
+.g input,.g select{min-height:48px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-weight:400;width:100%}
+.bts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.pri{background:var(--red);color:#fff}.sec{background:var(--card);border:1px solid var(--line)}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:30px 0 6px;border-top:3px solid var(--ink)}
+.stats div{padding:12px 10px 12px 0}
+.stats .num{font-size:clamp(24px,4vw,38px)}
+.stats b{display:block;font-size:14px}.stats span{color:var(--mut);font-size:14px}
+.stats .v .num{color:var(--redt)}.stats .p .num{color:var(--ok)}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:20px 0 8px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{background:var(--card);border:1px solid var(--line);padding:0 12px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bar input{flex:1 1 200px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)}
+.bar .sec{padding:0 12px}
+#fTipo{min-height:44px;border-radius:10px;font-weight:600}
+.tag.Fixa{background:#111;color:#fff;border-color:#111}
+#aviso{color:var(--mut);margin:6px 0}
+ul{list-style:none;margin:0 0 30px;padding:0}
+li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.dt{text-align:center;border-radius:12px;padding:6px 0;background:var(--card)}
+.dt .num{font-size:28px}.dt small{display:block;font-size:13px;font-weight:600}
+li.vencido .dt{background:var(--red);color:#fff}li.pago .dt{opacity:.55}
+.li-m,li>div:nth-child(2){text-align:start}
+.nm{font-weight:700;font-size:17px;overflow-wrap:anywhere}
+.ds{color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-inline-end:6px}
+.tag.Pix{border-color:#11a8a0;color:#0b7d77}
+.sit{font-weight:700;font-size:13px}.vencido .sit{color:var(--redt)}.pago .sit{color:var(--ok)}
+.rt{text-align:end}.rt .vl{font-family:var(--d);font-weight:800;font-size:24px;white-space:nowrap}
+.op{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.op button{min-height:38px;padding:0 10px;font-size:14px;background:var(--card);border:1px solid var(--line)}
+.op .pg{background:var(--ok);color:#fff;border-color:transparent}.op .ex{color:var(--redt)}
+@media(max-width:600px){li{grid-template-columns:56px minmax(0,1fr)}.rt{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;text-align:start}.op{margin:0}}
+.vazio{display:block;padding:24px 0;color:var(--mut)}
+footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);font-size:14px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+
+#scan{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column}
+#scan video{flex:1;width:100%;object-fit:cover;min-height:0}
+#scan .guia{position:absolute;left:6%;right:6%;top:38%;height:22%;border:3px solid var(--red);border-radius:12px;box-shadow:0 0 0 2000px rgb(0 0 0/.35);pointer-events:none}
+#scan .pe{padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:space-between;background:#111}
+#scan p{margin:0;font-weight:600}
+#scan button{background:#fff;color:#111}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px);z-index:60}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<div id="entrada"><div class="cx">
+  <h1>Pagamentos<br>Mecânica Prime</h1>
+  <p id="entMsg">Abrindo…</p>
+  <form id="entForm" hidden>
+    <label for="entEmail">E-mail</label><input id="entEmail" type="email" autocomplete="username" required>
+    <label for="entSenha">Senha</label><input id="entSenha" type="password" autocomplete="current-password" required>
+    <button type="submit">Entrar</button>
+  </form>
+</div></div>
+
+<header><div class="wrap top">
+  <div><h1>Pagamentos</h1><p>Mecânica Prime · boletos e Pix</p><div id="nuvem"></div></div>
+  <div class="aberto"><small>Total em aberto</small><div class="num" id="tAberto">R$ 0,00</div><small id="tAbertoN">nenhum pagamento</small></div>
+</div></header>
+
+<main class="wrap">
+<section class="cap" aria-label="Cadastrar pagamento">
+  <div class="acts">
+    <button id="ler" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Ler código de barras</button>
+    <button id="falar" class="mic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="lbFalar">Falar</span></button>
+    <button id="digitar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Digitar</button>
+  </div>
+  <div class="livre">
+    <textarea id="livre" placeholder="Cole a linha digitável ou o Pix copia e cola, ou escreva: Aluguel do galpão, 3.500 reais, dia 5, todo mês"></textarea>
+    <button id="interp" type="button">Cadastrar</button>
+  </div>
+  <div class="mini"><label>Ler de uma foto ou print<input id="foto" type="file" accept="image/*" hidden></label></div>
+  <p id="st" role="status"></p>
+</section>
+
+<form id="rev" hidden>
+  <h2 id="revT">Confira o pagamento</h2>
+  <p id="revNota"></p>
+  <div class="g">
+    <label>Beneficiário / fornecedor<input id="f_fornecedor" autocomplete="off"></label>
+    <label>Valor (R$)<input id="f_valor" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+    <label>Vencimento<input id="f_vencimento" type="date"></label>
+    <label>Forma<select id="f_forma"><option>Boleto</option><option>Pix</option></select></label>
+    <label>Tipo de conta<select id="f_tipo"><option value="variavel">Variável (só esta vez)</option><option value="fixa">Fixa (todo mês)</option></select></label>
+    <label id="lbMeses" hidden>Lançar quantos meses<input id="f_meses" type="number" inputmode="numeric" min="1" max="36" value="12"></label>
+    <label>Categoria<select id="f_categoria"></select></label>
+    <label>Descrição<input id="f_descricao" autocomplete="off" placeholder="Ex.: NF 1234, peças"></label>
+    <label class="w">Linha digitável, chave ou código Pix<input id="f_codigo" autocomplete="off"></label>
+    <label class="w">Observação<input id="f_obs" autocomplete="off"></label>
+    <label class="w chk" id="lbProx" hidden><input id="f_prox" type="checkbox"> Aplicar fornecedor, valor e categoria também aos próximos meses desta conta fixa</label>
+  </div>
+  <div class="bts"><button class="pri" type="submit" id="salvar">Salvar pagamento</button><button class="sec" type="button" id="cancelar">Cancelar</button></div>
+</form>
+
+<section class="stats" aria-label="Resumo">
+  <div class="v"><b>Vencidos</b><div class="num" id="sV">R$ 0,00</div><span id="sVn">0 contas</span></div>
+  <div><b>Vencem em 7 dias</b><div class="num" id="sS">R$ 0,00</div><span id="sSn">0 contas</span></div>
+  <div><b>A vencer depois</b><div class="num" id="sA">R$ 0,00</div><span id="sAn">0 contas</span></div>
+  <div class="p"><b>Pagos neste mês</b><div class="num" id="sP">R$ 0,00</div><span id="sPn">0 contas</span></div>
+</section>
+
+<section aria-label="Pagamentos">
+  <div class="bar">
+    <div class="tabs" id="tabs">
+      <button type="button" data-f="abertos" aria-pressed="true">A pagar</button>
+      <button type="button" data-f="vencidos" aria-pressed="false">Vencidos</button>
+      <button type="button" data-f="semana" aria-pressed="false">Esta semana</button>
+      <button type="button" data-f="pagos" aria-pressed="false">Pagos</button>
+      <button type="button" data-f="todos" aria-pressed="false">Todos</button>
+    </div>
+    <select id="fTipo" aria-label="Tipo de conta" class="sec"><option value="">Fixas e variáveis</option><option value="fixa">Só fixas</option><option value="variavel">Só variáveis</option></select>
+    <input id="busca" type="search" placeholder="Buscar fornecedor, descrição…" aria-label="Buscar">
+    <button id="csv" class="sec" type="button">Exportar planilha</button>
+  </div>
+  <p id="aviso"></p>
+  <ul id="lista"></ul>
+</section>
+<footer><span>Os dados ficam na sua conta (mesmo login do Minhas contas).</span><button id="sair" class="sec" type="button">Sair desta conta</button></footer>
+</main>
+
+<div id="scan" hidden>
+  <video id="vid" playsinline muted></video>
+  <div class="guia"></div>
+  <div class="pe"><p id="scanMsg">Aponte para o código de barras do boleto ou para o QR Code do Pix.</p><button id="scanFechar" type="button">Cancelar</button></div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const CATS=["Fornecedor","Imposto","Aluguel","Água/Luz/Telefone","Salários","Frete","Serviços","Outros"];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hoje=()=>iso(new Date());
+const addDias=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return iso(new Date(y,m-1,d+n))};
+const br=s=>{if(!s)return '';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const contas=n=>n===1?'1 conta':n+' contas';
+const items=new Map();
+let filtro='abertos',busca='',editId=null,confirmDel=null,col=null,unsub=null,pronto=false;
+
+$('#f_categoria').innerHTML='<option value="">—</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500)}
+function status(t){$('#st').textContent=t}
+
+/* ===== leitura de códigos (boleto e Pix) ===== */
+function mod10(num){let s=0,w=2;for(let i=num.length-1;i>=0;i--){const p=+num[i]*w;s+=p>9?p-9:p;w=w===2?1:2}return(10-s%10)%10}
+function mod11c(num){let s=0,w=2;for(let i=num.length-1;i>=0;i--){s+=+num[i]*w;w=w===9?2:w+1}const r=s%11;return r<2?0:11-r}
+function dataFator(f){f=+f;if(!f||f<1000)return null;return iso(new Date(2025,1,22+(f-1000)))}
+function linhaDeBarras(b){ // código de barras (44) -> linha digitável
+  if(b[0]==='8'){const m=('67'.includes(b[2]))?mod10:mod11c;return[0,11,22,33].map(i=>b.slice(i,i+11)+m(b.slice(i,i+11))).join('')}
+  const c1=b.slice(0,4)+b.slice(19,24),c2=b.slice(24,34),c3=b.slice(34,44);
+  return c1+mod10(c1)+c2+mod10(c2)+c3+mod10(c3)+b[4]+b.slice(5,19);
+}
+function convenio(b,cod){const v='68'.includes(b[2])?+b.slice(4,15)/100:null;const s=b[1];const cat='157'.includes(s)?'Imposto':'234'.includes(s)?'Água/Luz/Telefone':null;return{forma:'Boleto',codigo:cod,valor:v||null,vencimento:null,categoria:cat,valido:true}}
+function lerPix(s){const t={};let i=0;while(i+4<=s.length){const id=s.slice(i,i+2),n=parseInt(s.slice(i+2,i+4),10);if(isNaN(n))break;t[id]=s.slice(i+4,i+4+n);i+=4+n}
+  return{forma:'Pix',codigo:s,valor:t['54']?+t['54']:null,fornecedor:t['59']?nomeBonito(t['59']):null,vencimento:null,valido:true}}
+function lerCodigo(raw){
+  const t=String(raw||'').trim(),sem=t.replace(/\s/g,'');
+  if(/^000201/.test(sem))return lerPix(t.replace(/[\r\n]+/g,''));
+  if(/[a-zà-ú]{3,}/i.test(t))return null;
+  const d=t.replace(/\D/g,'');
+  if(d.length===47){const ok=mod10(d.slice(0,9))==+d[9]&&mod10(d.slice(10,20))==+d[20]&&mod10(d.slice(21,31))==+d[31];
+    return{forma:'Boleto',codigo:d,valor:+d.slice(37)/100||null,vencimento:dataFator(d.slice(33,37)),valido:ok}}
+  if(d.length===44&&d[0]!=='8')return{forma:'Boleto',codigo:linhaDeBarras(d),valor:+d.slice(9,19)/100||null,vencimento:dataFator(d.slice(5,9)),valido:true};
+  if(d.length===48&&d[0]==='8')return convenio(d.slice(0,11)+d.slice(12,23)+d.slice(24,35)+d.slice(36,47),d);
+  if(d.length===44&&d[0]==='8')return convenio(d,linhaDeBarras(d));
+  return null;
+}
+function nomeBonito(s){return String(s).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g,w=>w.toLowerCase())}
+
+/* ===== entender uma frase falada ou escrita ===== */
+const NUM={zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,duzentas:200,trezentos:300,trezentas:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900};
+const semAc=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function palavrasEmNumeros(s){
+  const tk=s.split(/(\s+)/);let out=[],run=null;
+  const fim=()=>{if(run){out.push(String(run.t+run.c));run=null}};
+  for(let i=0;i<tk.length;i++){const w=semAc(tk[i].toLowerCase());
+    if(/^\s+$/.test(tk[i])){if(!run)out.push(tk[i]);continue}
+    if(w in NUM){run=run||{t:0,c:0};run.c+=NUM[w];continue}
+    if(w==='mil'&&run!==null||w==='mil'&&!run){run=run||{t:0,c:0};run.t+=(run.c||1)*1000;run.c=0;continue}
+    if(w==='e'&&run){const nx=(tk.slice(i+1).find(x=>!/^\s+$/.test(x))||'');if(semAc(nx.toLowerCase()) in NUM)continue}
+    if(run){fim();out.push(' ')}out.push(tk[i]);
+  }
+  fim();return out.join('').replace(/\s{2,}/g,' ');
+}
+const MESES=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const DSEM=['domingo','segunda','terca','quarta','quinta','sexta','sabado'];
+function proximoDia(d,mes,ano){const h=new Date();h.setHours(0,0,0,0);
+  if(mes!=null){let y=ano||h.getFullYear();let dt=new Date(y,mes,d);if(!ano&&dt<h)dt=new Date(y+1,mes,d);return iso(dt)}
+  let dt=new Date(h.getFullYear(),h.getMonth(),d);if(dt<h)dt=new Date(h.getFullYear(),h.getMonth()+1,d);return iso(dt)}
+function entenderFrase(txt){
+  let s=palavrasEmNumeros(' '+txt.replace(/\n/g,' ')+' ');const n=semAc(s.toLowerCase());const r={};const usados=[];
+  r.forma=/\bpix\b/.test(n)?'Pix':'Boleto';
+  if(/\b(todo mes|todos os meses|mensal|mensalidade|fixa|fixo)\b/.test(n))r.tipo='fixa';
+  // data
+  let m;
+  if((m=n.match(/\b(\d{1,2})\s*\/\s*(\d{1,2})(?:\s*\/\s*(\d{2,4}))?/))){let a=m[3]?+m[3]:null;if(a&&a<100)a+=2000;r.vencimento=proximoDia(+m[1],+m[2]-1,a);usados.push(m[0])}
+  else if((m=n.match(/\bdia\s+(\d{1,2})(?:\s+de\s+([a-z]+))?/))){const mi=m[2]?MESES.indexOf(m[2]):-1;r.vencimento=proximoDia(+m[1],mi>=0?mi:null);usados.push(m[0])}
+  else if((m=n.match(/\bdepois de amanha\b/))){r.vencimento=addDias(hoje(),2);usados.push(m[0])}
+  else if((m=n.match(/\bamanha\b/))){r.vencimento=addDias(hoje(),1);usados.push(m[0])}
+  else if((m=n.match(/\bhoje\b/))){r.vencimento=hoje();usados.push(m[0])}
+  else if((m=n.match(/\b(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)?\b/))){const k=DSEM.indexOf(m[1]);const d=new Date();let x=(k-d.getDay()+7)%7||7;r.vencimento=addDias(hoje(),x);usados.push(m[0])}
+  // valor
+  const val=x=>{x=x.replace(/\s/g,'');if(/,\d{1,2}$/.test(x))x=x.replace(/\./g,'').replace(',','.');else x=x.replace(/[.,](?=\d{3}\b)/g,'').replace(',','.');return parseFloat(x)};
+  if((m=n.match(/r\$\s*([\d.,]+)/))){r.valor=val(m[1]);usados.push(m[0])}
+  else if((m=n.match(/([\d][\d.,]*)\s*(?:reais|real|conto)(?:\s+e\s+(\d{1,2})\s+centavos?)?/))){r.valor=val(m[1])+(m[2]?+m[2]/100:0);usados.push(m[0])}
+  else if((m=n.match(/\bvalor(?:\s+de)?\s+([\d][\d.,]*)/))){r.valor=val(m[1]);usados.push(m[0])}
+  else{const nums=[...n.matchAll(/\b\d[\d.,]*\b/g)].map(x=>x[0]).filter(x=>!usados.some(u=>u.includes(x)));const c=nums.map(val).filter(v=>v>31||/,\d\d$/.test(nums[0]||''));if(c.length)r.valor=Math.max(...c)}
+  if(r.valor!=null&&!(r.valor>0))delete r.valor;
+  // categoria
+  const cat=[[/\b(luz|energia|cpfl|agua|semae|telefone|internet|celular|vivo|claro|tim)\b/,'Água/Luz/Telefone'],[/\b(aluguel)\b/,'Aluguel'],[/\b(imposto|das|simples|iss|icms|darf|gps|inss|fgts|guia|iptu|ipva)\b/,'Imposto'],[/\b(frete|transportadora)\b/,'Frete'],[/\b(salario|folha|funcionario|vale)\b/,'Salários'],[/\b(pecas?|distribuidora|fornecedor|oleo|pneu|autopecas)\b/,'Fornecedor']];
+  for(const[re,c]of cat)if(re.test(n)){r.categoria=c;break}
+  // fornecedor: o começo da frase, antes do valor, da data ou de "vence"
+  let f=s;
+  const corte=f.search(/,|\br\$|\d|\bvenc|\bvalor\b|\bdia\b|\bamanh|\bhoje\b|\bno valor\b|\bde (?=\d)/i);
+  if(corte>0)f=f.slice(0,corte);
+  f=f.replace(/\b(conta fixa|fixa|fixo|mensal)\b/gi,' ').replace(/^\s*(pagar|pagamento|cadastrar|cadastra|anota|anotar|lan[çc]ar|conta|boleto|pix|uma?|o|a)\b\s*/gi,'').replace(/^\s*(pagar|pagamento|boleto|pix|conta)\b\s*/gi,'').replace(/^\s*(da|do|de|das|dos|pra|para|pro)\s+/i,'').replace(/\s+(de|da|do|no|na|em|com|e)\s*$/i,'').trim();
+  if(f.length>1)r.fornecedor=f.charAt(0).toUpperCase()+f.slice(1);
+  return r;
+}
+
+/* ===== formulário de conferência ===== */
+const CAMPOS=['fornecedor','descricao','valor','vencimento','forma','codigo','categoria','obs','tipo'];
+function lerValor(s){if(typeof s==='number')return s>0?Math.round(s*100)/100:null;s=String(s||'').replace(/[R$\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)&&n>0?Math.round(n*100)/100:null}
+function abrirForm(d,nota,id){
+  d=d||{};editId=id||null;
+  for(const k of CAMPOS){const e=$('#f_'+k);let v=d[k]??'';
+    if(k==='valor')v=lerValor(v)?lerValor(v).toFixed(2).replace('.',','):'';
+    if(k==='vencimento'&&!/^\d{4}-\d\d-\d\d$/.test(v))v='';
+    if(k==='forma'&&v!=='Pix')v='Boleto';
+    if(k==='categoria'&&!CATS.includes(v))v='';
+    if(k==='tipo'&&v!=='fixa')v='variavel';
+    e.value=v}
+  $('#f_meses').value=12;$('#f_prox').checked=false;$('#lbProx').hidden=!(id&&d.grupo);tipoMudou();
+  $('#revT').textContent=id?'Editar pagamento':'Confira o pagamento';
+  $('#revNota').textContent=nota||'';
+  $('#rev').hidden=false;$('#rev').scrollIntoView({behavior:'smooth',block:'start'});
+  const vazio=['fornecedor','valor','vencimento'].find(k=>!$('#f_'+k).value);
+  setTimeout(()=>$('#f_'+(vazio||'fornecedor')).focus({preventScroll:true}),350);
+}
+function fecharForm(){$('#rev').hidden=true;$('#rev').reset();editId=null;tipoMudou()}
+function tipoMudou(){$('#lbMeses').hidden=!!editId||$('#f_tipo').value!=='fixa'}
+$('#f_tipo').onchange=tipoMudou;
+function addMeses(s,n){const[y,m,d]=s.split('-').map(Number);const ult=new Date(y,m-1+n+1,0).getDate();return iso(new Date(y,m-1+n,Math.min(d,ult)))}
+$('#cancelar').onclick=fecharForm;
+$('#digitar').onclick=()=>abrirForm({forma:'Boleto'},'Preencha os campos e salve.');
+
+function interpretar(texto){
+  texto=String(texto||'').trim();if(!texto){toast('Escreva, cole ou fale o pagamento primeiro.');return}
+  const loc=lerCodigo(texto);
+  if(loc){abrirForm(loc,loc.valido?(loc.forma==='Pix'?'Lido do Pix. Confira e complete o que faltar.':'Valor e vencimento lidos do código. Escreva o fornecedor e confira.'):'Atenção: algum número do código parece errado. Confira com o boleto.')}
+  else{const r=entenderFrase(texto);abrirForm(r,'Confira o que entendi e corrija se precisar.')}
+  $('#livre').value='';
+}
+$('#interp').onclick=()=>interpretar($('#livre').value);
+function usarCodigo(txt){const loc=lerCodigo(txt);if(!loc){toast('Esse código não é de boleto nem de Pix.');return}interpretar(txt)}
+
+/* ===== câmera: código de barras e QR Code ===== */
+let stream=null,lendo=false,detector=null,zxReader=null;
+const tela=document.createElement('canvas');
+function carregarZX(){return new Promise((ok,no)=>{if(window.ZXing)return ok();const s=document.createElement('script');s.src='zxing.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function prepararLeitor(){
+  if(detector||zxReader)return;
+  if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();const q=['itf','qr_code'].filter(x=>f.includes(x));if(q.length===2){detector=new BarcodeDetector({formats:q});return}}catch{}}
+  await carregarZX();const Z=window.ZXing;const h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.ITF,Z.BarcodeFormat.QR_CODE]);h.set(Z.DecodeHintType.TRY_HARDER,true);
+  zxReader=new Z.MultiFormatReader();zxReader.setHints(h);
+}
+function zxCanvas(c){const Z=window.ZXing;try{const b=new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)));return zxReader.decode(b).getText()}catch{return null}}
+function bom(t){t=String(t||'');if(/^000201/.test(t.replace(/\s/g,'')))return true;const d=t.replace(/\D/g,'');return d.length===44||d.length===47||d.length===48}
+async function lerImagem(fonte,w,h){ // fonte: vídeo, imagem ou bitmap
+  if(detector){try{const r=await detector.detect(fonte);const x=r.map(v=>v.rawValue).find(bom);if(x)return x}catch{}}
+  if(zxReader){const giros=fonte instanceof HTMLVideoElement?[0]:[0,90];
+    for(const g of giros){const k=Math.min(1,1600/Math.max(w,h));const W=Math.round(w*k),H=Math.round(h*k);
+      tela.width=g?H:W;tela.height=g?W:H;const cx=tela.getContext('2d',{willReadFrequently:true});cx.save();if(g){cx.translate(H,0);cx.rotate(Math.PI/2)}cx.drawImage(fonte,0,0,W,H);cx.restore();
+      const x=zxCanvas(tela);if(x&&bom(x))return x}}
+  return null;
+}
+async function abrirCamera(){
+  if(!navigator.mediaDevices?.getUserMedia){toast('Este aparelho não deixa usar a câmera aqui. Use "Ler de uma foto".');return}
+  $('#scan').hidden=false;$('#scanMsg').textContent='Abrindo a câmera…';
+  try{await prepararLeitor()}catch{}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  catch{fecharCamera();toast('A câmera não foi liberada. Libere nas permissões do app.');return}
+  const v=$('#vid');v.srcObject=stream;try{await v.play()}catch{}
+  $('#scanMsg').textContent='Aponte para o código de barras do boleto (pode deitar o celular) ou para o QR Code do Pix.';
+  lendo=true;const t0=Date.now();
+  const passo=async()=>{if(!lendo)return;
+    if(v.videoWidth){const x=await lerImagem(v,v.videoWidth,v.videoHeight);if(x){if(navigator.vibrate)navigator.vibrate(80);fecharCamera();usarCodigo(x);return}}
+    if(Date.now()-t0>20000)$('#scanMsg').textContent='Não está lendo? Chegue mais perto, com boa luz, ou cole/digite a linha digitável.';
+    setTimeout(passo,detector?150:300)};
+  passo();
+}
+function fecharCamera(){lendo=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#vid').srcObject=null;$('#scan').hidden=true}
+$('#ler').onclick=abrirCamera;$('#scanFechar').onclick=fecharCamera;
+$('#foto').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;status('Procurando o código na imagem…');
+  try{await prepararLeitor();const b=await createImageBitmap(f);let x=await lerImagem(b,b.width,b.height);
+    if(!x&&detector){await carregarZX();const Z=window.ZXing;const h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.ITF,Z.BarcodeFormat.QR_CODE]);h.set(Z.DecodeHintType.TRY_HARDER,true);zxReader=new Z.MultiFormatReader();zxReader.setHints(h);const d=detector;detector=null;x=await lerImagem(b,b.width,b.height);detector=d}
+    if(x)usarCodigo(x);else toast('Não achei o código de barras nem o QR Code nessa imagem.');
+  }catch{toast('Não consegui abrir essa imagem.')}finally{status('')}
+};
+
+/* ===== voz ===== */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,ouvindo=false,falado='';
+if(!SR)$('#falar').hidden=true;
+$('#falar').onclick=()=>{
+  if(ouvindo){rec&&rec.stop();return}
+  rec=new SR();rec.lang='pt-BR';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;falado='';
+  rec.onresult=e=>{let fin='',par='';for(const r of e.results)(r.isFinal?(fin+=r[0].transcript+' '):(par+=r[0].transcript));falado=fin;$('#livre').value=(fin+par).trim()};
+  rec.onstart=()=>{ouvindo=true;$('#falar').classList.add('on');$('#lbFalar').textContent='Ouvindo… toque para parar';status('Fale o fornecedor, o valor e o vencimento.')};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Microfone não liberado. Libere nas permissões.');else if(e.error==='no-speech')toast('Não ouvi nada. Tente de novo.');else if(e.error==='network')toast('O reconhecimento de voz precisa de internet.')};
+  rec.onend=()=>{ouvindo=false;$('#falar').classList.remove('on');$('#lbFalar').textContent='Falar';status('');const t=$('#livre').value.trim();if(t)interpretar(t)};
+  try{rec.start()}catch{toast('Não consegui ligar o microfone.')}
+};
+
+/* ===== salvar e ações ===== */
+$('#rev').onsubmit=async e=>{
+  e.preventDefault();
+  const v=k=>$('#f_'+k).value.trim();
+  const r={fornecedor:v('fornecedor'),descricao:v('descricao'),valor:lerValor(v('valor')),vencimento:v('vencimento'),forma:v('forma'),codigo:v('codigo'),categoria:v('categoria'),obs:v('obs')};
+  if(!r.fornecedor){toast('Informe o fornecedor.');$('#f_fornecedor').focus();return}
+  if(!r.valor){toast('Informe o valor.');$('#f_valor').focus();return}
+  if(!r.vencimento){toast('Informe o vencimento.');$('#f_vencimento').focus();return}
+  if(!col){toast('Sem ligação com a nuvem: não foi salvo.');return}
+  r.tipo=v('tipo')==='fixa'?'fixa':'variavel';
+  const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const agora=new Date().toISOString();const era=editId;
+  const db=firebase.firestore(),b=db.batch();let msg;
+  if(era){
+    const old=items.get(era)||{};
+    b.set(col.doc(era),{...old,...r,grupo:old.grupo||(r.tipo==='fixa'?era:null),atualizadoEm:agora});
+    if(old.grupo&&$('#f_prox').checked){
+      let n=0;for(const[id,p]of items)if(p.grupo===old.grupo&&id!==era&&p.status!=='pago'&&p.vencimento>old.vencimento){b.update(col.doc(id),{fornecedor:r.fornecedor,valor:r.valor,categoria:r.categoria,descricao:r.descricao,forma:r.forma,atualizadoEm:agora});n++}
+      msg='Atualizado este mês e mais '+contas(n);
+    }else msg='Pagamento atualizado';
+  }else if(r.tipo==='fixa'){
+    const meses=Math.max(1,Math.min(36,parseInt($('#f_meses').value,10)||12));const g=novoId();
+    for(let i=0;i<meses;i++)b.set(col.doc(g+'-'+pad(i)),{...r,codigo:i?'':r.codigo,vencimento:addMeses(r.vencimento,i),grupo:g,status:'aberto',pagoEm:null,criadoEm:agora,atualizadoEm:agora});
+    msg='Conta fixa lançada para '+meses+' meses';
+  }else{
+    b.set(col.doc(novoId()),{...r,grupo:null,status:'aberto',pagoEm:null,criadoEm:agora,atualizadoEm:agora});msg='Pagamento salvo';
+  }
+  fecharForm();b.commit().catch(()=>toast('Não salvou na nuvem. Confira a internet.'));toast(msg);
+};
+$('#lista').onclick=async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const id=b.dataset.id,a=b.dataset.a,p=items.get(id);if(!p||!col)return;
+  const ref=col.doc(id);
+  try{
+    if(a==='pagar'){ref.update({status:'pago',pagoEm:hoje()});toast('Marcado como pago')}
+    else if(a==='reabrir'){ref.update({status:'aberto',pagoEm:null});toast('Voltou para a pagar')}
+    else if(a==='editar')abrirForm(p,'Altere o que precisar e salve.',id);
+    else if(a==='copiar'){await navigator.clipboard.writeText(p.codigo);toast('Código copiado. Agora cole no app do banco.')}
+    else if(a==='excluir'){confirmDel=id;render()}
+    else if(a==='nao'){confirmDel=null;render()}
+    else if(a==='sim'){confirmDel=null;ref.delete();toast('Pagamento excluído')}
+    else if(a==='simtodos'){confirmDel=null;const bt=firebase.firestore().batch();let n=0;for(const[k,q]of items)if(q.grupo===p.grupo&&q.vencimento>=p.vencimento&&q.status!=='pago'){bt.delete(col.doc(k));n++}bt.commit();toast('Excluídos '+contas(n)+' desta conta fixa')}
+  }catch{toast(a==='copiar'?'Não consegui copiar.':'Não deu certo. Tente de novo.')}
+};
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;filtro=b.dataset.f;for(const x of $('#tabs').children)x.setAttribute('aria-pressed',x===b);render()};
+$('#busca').oninput=e=>{busca=e.target.value.toLowerCase();render()};
+$('#fTipo').onchange=()=>render();
+
+/* ===== lista ===== */
+function situacao(p){const h=hoje();if(p.status==='pago')return'pago';if(p.vencimento&&p.vencimento<h)return'vencido';if(p.vencimento&&p.vencimento<=addDias(h,7))return'semana';return'aberto'}
+const NOME={pago:'Pago',vencido:'Vencido',semana:'Vence esta semana',aberto:'A pagar'};
+function todos(){return[...items.entries()].map(([id,p])=>({id,...p,sit:situacao(p)}))}
+function visiveis(){
+  let a=todos().filter(p=>filtro==='todos'||(filtro==='abertos'&&p.sit!=='pago')||(filtro==='vencidos'&&p.sit==='vencido')||(filtro==='semana'&&p.sit==='semana')||(filtro==='pagos'&&p.sit==='pago'));
+  const ft=$('#fTipo').value;if(ft)a=a.filter(p=>(p.tipo==='fixa'?'fixa':'variavel')===ft);
+  if(busca)a=a.filter(p=>[p.fornecedor,p.descricao,p.categoria,p.codigo,p.obs].join(' ').toLowerCase().includes(busca));
+  return a.sort((x,y)=>filtro==='pagos'?String(y.pagoEm||'').localeCompare(String(x.pagoEm||'')):String(x.vencimento||'9').localeCompare(String(y.vencimento||'9')));
+}
+const soma=a=>a.reduce((s,p)=>s+(Number(p.valor)||0),0);
+function render(){
+  const all=todos(),mes=hoje().slice(0,7);
+  const ab=all.filter(p=>p.sit!=='pago'),ve=all.filter(p=>p.sit==='vencido'),se=all.filter(p=>p.sit==='semana'),de=all.filter(p=>p.sit==='aberto'),pm=all.filter(p=>p.sit==='pago'&&String(p.pagoEm||'').startsWith(mes));
+  $('#tAberto').textContent=brl(soma(ab));$('#tAbertoN').textContent=ab.length?contas(ab.length)+' a pagar':'nenhum pagamento em aberto';
+  for(const[k,a]of[['V',ve],['S',se],['A',de],['P',pm]]){$('#s'+k).textContent=brl(soma(a));$('#s'+k+'n').textContent=contas(a.length)}
+  const v=visiveis();
+  if(!v.length){$('#lista').innerHTML=`<li class="vazio">${items.size?'Nenhum pagamento neste filtro.':'Nenhum pagamento ainda. Toque em "Ler código de barras" e aponte para o boleto, ou toque em Falar e diga, por exemplo: "Distribuidora de Peças, 1.250 reais, dia 10".'}</li>`;return}
+  $('#lista').innerHTML=v.map(p=>{
+    const[y,m,d]=String(p.vencimento||'--').split('-');const id=esc(p.id);
+    const ops=confirmDel===p.id
+      ?(p.grupo&&p.tipo==='fixa'?`<span class="ds">Excluir?</span><button data-a="sim" data-id="${id}" class="ex">Só este mês</button><button data-a="simtodos" data-id="${id}" class="ex">Este e os próximos</button><button data-a="nao" data-id="${id}">Não</button>`:`<span class="ds">Excluir?</span><button data-a="sim" data-id="${id}" class="ex">Sim, excluir</button><button data-a="nao" data-id="${id}">Não</button>`)
+      :(p.sit==='pago'?`<button data-a="reabrir" data-id="${id}">Desfazer pago</button>`:`<button class="pg" data-a="pagar" data-id="${id}">Marcar pago</button>`)
+       +(p.codigo?`<button data-a="copiar" data-id="${id}">Copiar código</button>`:'')
+       +`<button data-a="editar" data-id="${id}">Editar</button><button class="ex" data-a="excluir" data-id="${id}">Excluir</button>`;
+    return`<li class="${p.sit}"><div class="dt"><div class="num">${esc(d||'?')}</div><small>${esc(MES[+m-1]||'')} ${esc((y||'').slice(2))}</small></div>
+      <div><div class="nm">${esc(p.fornecedor||'Sem nome')}</div>
+      <div class="ds">${p.tipo==='fixa'?'<span class="tag Fixa">Fixa</span>':''}<span class="tag ${esc(p.forma)}">${esc(p.forma||'Boleto')}</span>${esc([p.descricao,p.categoria].filter(Boolean).join(' · '))}</div>
+      <div class="sit">${NOME[p.sit]}${p.sit==='pago'&&p.pagoEm?' em '+esc(br(p.pagoEm)):''}</div></div>
+      <div class="rt"><div class="vl">${esc(brl(p.valor))}</div><div class="op">${ops}</div></div></li>`}).join('');
+}
+$('#csv').onclick=()=>{
+  const all=todos().sort((a,b)=>String(a.vencimento).localeCompare(String(b.vencimento)));if(!all.length){toast('Nada para exportar ainda.');return}
+  const L=all.map(p=>({'Tipo':p.tipo==='fixa'?'Fixa':'Variável','Fornecedor':p.fornecedor||'','Descrição':p.descricao||'','Categoria':p.categoria||'','Forma':p.forma||'','Valor':(Number(p.valor)||0).toFixed(2).replace('.',','),'Vencimento':br(p.vencimento),'Situação':NOME[p.sit],'Pago em':br(p.pagoEm),'Código':p.codigo?'="'+p.codigo+'"':'','Observação':p.obs||''}));
+  const cab=Object.keys(L[0]);const q=s=>/[;"\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':s;
+  const csv='\ufeff'+[cab.join(';'),...L.map(r=>cab.map(c=>q(String(r[c]))).join(';'))].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='pagamentos-mecanica-prime-'+hoje()+'.csv';document.body.appendChild(a);a.click();a.remove();
+};
+setInterval(()=>{if(pronto&&!$('#rev').contains(document.activeElement))render()},60000);
+
+/* ===== nuvem (Firebase, mesmo login do Minhas contas) ===== */
+const ERRO={"auth/invalid-email":"E-mail inválido.","auth/missing-password":"Digite a senha.","auth/invalid-credential":"E-mail ou senha errados.","auth/wrong-password":"Senha errada.","auth/user-not-found":"Esse e-mail não tem acesso.","auth/network-request-failed":"Sem internet agora.","auth/too-many-requests":"Muitas tentativas. Espere alguns minutos."};
+function pedirLogin(){desligar();$('#entrada').hidden=false;$('#entForm').hidden=false;$('#entMsg').textContent='Use o mesmo e-mail e senha do Minhas contas.'}
+function desligar(){if(unsub)unsub();unsub=null;col=null;pronto=false;items.clear()}
+function ligar(u){
+  desligar();$('#entForm').hidden=true;$('#entMsg').textContent='Carregando os pagamentos…';
+  col=firebase.firestore().collection('users/'+u.uid+'/mp_pagamentos');
+  const abrir=()=>{if(pronto)return;pronto=true;$('#entrada').hidden=true;render()};
+  const tm=setTimeout(()=>{abrir();$('#aviso').textContent='Ainda carregando… confira a internet.'},6000);
+  unsub=col.onSnapshot({includeMetadataChanges:true},s=>{
+    items.clear();s.forEach(d=>items.set(d.id,d.data()));
+    if(!s.metadata.fromCache){clearTimeout(tm);$('#aviso').textContent='';abrir()}
+    $('#nuvem').textContent=s.metadata.hasPendingWrites?'Salvando na nuvem…':(s.metadata.fromCache?'Sem internet: salvo no aparelho':'☁ Salvo na nuvem');
+    if(confirmDel&&!items.has(confirmDel))confirmDel=null;if(pronto)render();
+  },e=>{clearTimeout(tm);$('#entMsg').textContent='Não consegui carregar ('+(e.code||e)+'). Feche e abra de novo.';$('#aviso').textContent='Sem ligação com a nuvem.'});
+}
+$('#entForm').onsubmit=async e=>{e.preventDefault();$('#entMsg').textContent='Entrando…';try{await firebase.auth().signInWithEmailAndPassword($('#entEmail').value.trim(),$('#entSenha').value);$('#entSenha').value=''}catch(err){$('#entMsg').textContent=ERRO[err.code]||'Não deu certo: '+(err.code||err.message)}};
+$('#sair').onclick=()=>firebase.auth().signOut();
+function script(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('sem internet'));document.head.appendChild(s)})}
+(async()=>{
+  try{const b='https://www.gstatic.com/firebasejs/10.12.2/';
+    await script(b+'firebase-app-compat.js');await Promise.all([script(b+'firebase-auth-compat.js'),script(b+'firebase-firestore-compat.js')]);
+    firebase.initializeApp(window.FIREBASE_CONFIG);
+    try{await firebase.firestore().enablePersistence({synchronizeTabs:true})}catch(e){}
+    firebase.auth().onAuthStateChanged(u=>u?ligar(u):pedirLogin());
+  }catch(e){$('#entMsg').textContent='Sem internet. Conecte e abra de novo.'}
+})();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+window.__teste={lerCodigo,entenderFrase,linhaDeBarras,lerImagem,prepararLeitor};
+}
+</script>
+</body></html>
