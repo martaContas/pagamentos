@@ -135,7 +135,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);fon
   <h2 id="revT">Confira o pagamento</h2>
   <p id="revNota"></p>
   <div class="g">
-    <label>Beneficiário / fornecedor<input id="f_fornecedor" autocomplete="off"></label>
+    <label>Beneficiário / fornecedor<input id="f_fornecedor" list="dlForn" autocomplete="off" placeholder="Digite as primeiras letras"><datalist id="dlForn"></datalist></label>
     <label>Valor (R$)<input id="f_valor" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
     <label>Vencimento<input id="f_vencimento" type="date"></label>
     <label>Forma<select id="f_forma"><option>Boleto</option><option>Pix</option></select></label>
@@ -198,7 +198,11 @@ const br=s=>{if(!s)return '';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const contas=n=>n===1?'1 conta':n+' contas';
 const items=new Map();
-let filtro='abertos',busca='',editId=null,confirmDel=null,col=null,unsub=null,pronto=false;
+let filtro='abertos',busca='',editId=null,confirmDel=null,col=null,unsub=null,pronto=false,colF=null,unsubF=null,extra={};
+const forns=new Map();
+const slugF=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80);
+function renderForn(){const dl=document.querySelector('#dlForn');dl.innerHTML=[...forns.values()].map(f=>f.nome).filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt')).map(n=>`<option value="${esc(n)}">`).join('')}
+function acharForn(by,val){if(!val)return null;for(const f of forns.values())if(f[by]===val)return f;return null}
 
 $('#f_categoria').innerHTML='<option value="">—</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('');
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500)}
@@ -213,9 +217,10 @@ function linhaDeBarras(b){ // código de barras (44) -> linha digitável
   const c1=b.slice(0,4)+b.slice(19,24),c2=b.slice(24,34),c3=b.slice(34,44);
   return c1+mod10(c1)+c2+mod10(c2)+c3+mod10(c3)+b[4]+b.slice(5,19);
 }
-function convenio(b,cod){const v='68'.includes(b[2])?+b.slice(4,15)/100:null;const s=b[1];const cat='157'.includes(s)?'Imposto':'234'.includes(s)?'Água/Luz/Telefone':null;return{forma:'Boleto',codigo:cod,valor:v||null,vencimento:null,categoria:cat,valido:true}}
+function convenio(b,cod){const v='68'.includes(b[2])?+b.slice(4,15)/100:null;const s=b[1];const cat='157'.includes(s)?'Imposto':'234'.includes(s)?'Água/Luz/Telefone':null;return{forma:'Boleto',codigo:cod,valor:v||null,vencimento:null,categoria:cat,valido:true,chaveConv:'c'+s+b.slice(15,19)}}
 function lerPix(s){const t={};let i=0;while(i+4<=s.length){const id=s.slice(i,i+2),n=parseInt(s.slice(i+2,i+4),10);if(isNaN(n))break;t[id]=s.slice(i+4,i+4+n);i+=4+n}
-  return{forma:'Pix',codigo:s,valor:t['54']?+t['54']:null,fornecedor:t['59']?nomeBonito(t['59']):null,vencimento:null,valido:true}}
+  let ch=null;if(t['26']){const u=t['26'];let j=0;while(j+4<=u.length){const id=u.slice(j,j+2),n=parseInt(u.slice(j+2,j+4),10);if(isNaN(n))break;if(id==='01')ch=u.slice(j+4,j+4+n);j+=4+n}}
+  return{forma:'Pix',codigo:s,valor:t['54']?+t['54']:null,fornecedor:t['59']?nomeBonito(t['59']):null,vencimento:null,valido:true,chavePix:ch}}
 function lerCodigo(raw){
   const t=String(raw||'').trim(),sem=t.replace(/\s/g,'');
   if(/^000201/.test(sem))return lerPix(t.replace(/[\r\n]+/g,''));
@@ -293,6 +298,8 @@ function abrirForm(d,nota,id){
     if(k==='categoria'&&!CATS.includes(v))v='';
     if(k==='tipo'&&v!=='fixa')v='variavel';
     e.value=v}
+  extra={chaveConv:d.chaveConv||null,chavePix:d.chavePix||null};
+  if(!id){const f=acharForn('chaveConv',d.chaveConv)||acharForn('chavePix',d.chavePix);if(f){if(!$('#f_fornecedor').value)$('#f_fornecedor').value=f.nome;completarForn(f)}}
   $('#f_meses').value=12;$('#f_prox').checked=false;$('#lbProx').hidden=!(id&&d.grupo);tipoMudou();
   $('#revT').textContent=id?'Editar pagamento':'Confira o pagamento';
   $('#revNota').textContent=nota||'';
@@ -300,6 +307,8 @@ function abrirForm(d,nota,id){
   const vazio=['fornecedor','valor','vencimento'].find(k=>!$('#f_'+k).value);
   setTimeout(()=>$('#f_'+(vazio||'fornecedor')).focus({preventScroll:true}),350);
 }
+function completarForn(f){if(!f)return;if(!$('#f_categoria').value&&f.categoria)$('#f_categoria').value=f.categoria;if(!$('#f_descricao').value&&f.descricao)$('#f_descricao').value=f.descricao;if(f.tipo==='fixa'&&!editId&&!$('#f_codigo').value){}}
+$('#f_fornecedor').addEventListener('change',e=>{const f=forns.get(slugF(e.target.value));if(f){e.target.value=f.nome;completarForn(f)}});
 function fecharForm(){$('#rev').hidden=true;$('#rev').reset();editId=null;tipoMudou()}
 function tipoMudou(){$('#lbMeses').hidden=!!editId||$('#f_tipo').value!=='fixa'}
 $('#f_tipo').onchange=tipoMudou;
@@ -402,6 +411,7 @@ $('#rev').onsubmit=async e=>{
   }else{
     b.set(col.doc(novoId()),{...r,grupo:null,status:'aberto',pagoEm:null,criadoEm:agora,atualizadoEm:agora});msg='Pagamento salvo';
   }
+  const sl=slugF(r.fornecedor);if(sl&&colF){const o=forns.get(sl)||{};const nf={...o,nome:r.fornecedor,atualizadoEm:agora};if(r.categoria)nf.categoria=r.categoria;if(r.descricao)nf.descricao=r.descricao;nf.forma=r.forma;if(extra.chaveConv)nf.chaveConv=extra.chaveConv;if(extra.chavePix)nf.chavePix=extra.chavePix;if(r.forma==='Pix'&&r.codigo&&!/^000201/.test(r.codigo))nf.chavePix=r.codigo;b.set(colF.doc(sl),nf)}
   fecharForm();b.commit().catch(()=>toast('Não salvou na nuvem. Confira a internet.'));toast(msg);
 };
 $('#lista').onclick=async e=>{
@@ -466,10 +476,12 @@ setInterval(()=>{if(pronto&&!$('#rev').contains(document.activeElement))render()
 /* ===== nuvem (Firebase, mesmo login do Minhas contas) ===== */
 const ERRO={"auth/invalid-email":"E-mail inválido.","auth/missing-password":"Digite a senha.","auth/invalid-credential":"E-mail ou senha errados.","auth/wrong-password":"Senha errada.","auth/user-not-found":"Esse e-mail não tem acesso.","auth/network-request-failed":"Sem internet agora.","auth/too-many-requests":"Muitas tentativas. Espere alguns minutos."};
 function pedirLogin(){desligar();$('#entrada').hidden=false;$('#entForm').hidden=false;$('#entMsg').textContent='Use o mesmo e-mail e senha do Minhas contas.'}
-function desligar(){if(unsub)unsub();unsub=null;col=null;pronto=false;items.clear()}
+function desligar(){if(unsub)unsub();if(unsubF)unsubF();unsub=unsubF=null;col=colF=null;pronto=false;items.clear();forns.clear()}
 function ligar(u){
   desligar();$('#entForm').hidden=true;$('#entMsg').textContent='Carregando os pagamentos…';
   col=firebase.firestore().collection('users/'+u.uid+'/mp_pagamentos');
+  colF=firebase.firestore().collection('users/'+u.uid+'/mp_fornecedores');
+  unsubF=colF.onSnapshot(s=>{forns.clear();s.forEach(d=>forns.set(d.id,d.data()));renderForn()},()=>{});
   const abrir=()=>{if(pronto)return;pronto=true;$('#entrada').hidden=true;render()};
   const tm=setTimeout(()=>{abrir();$('#aviso').textContent='Ainda carregando… confira a internet.'},6000);
   unsub=col.onSnapshot({includeMetadataChanges:true},s=>{
