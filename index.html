@@ -106,7 +106,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);fon
 
 #scan{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column}
 #scan video{flex:1;width:100%;object-fit:cover;min-height:0}
-#scan .guia{position:absolute;left:6%;right:6%;top:38%;height:22%;border:3px solid var(--red);border-radius:12px;box-shadow:0 0 0 2000px rgb(0 0 0/.35);pointer-events:none}
+#scan .guia{position:absolute;left:8%;right:8%;top:20%;height:46%;border:3px solid var(--red);border-radius:12px;box-shadow:0 0 0 2000px rgb(0 0 0/.35);pointer-events:none}
 #scan .pe{padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:space-between;background:#111}
 #scan p{margin:0;font-weight:600}
 #scan button{background:#fff;color:#111}
@@ -247,11 +247,19 @@ function linhaDeBarras(b){ // código de barras (44) -> linha digitável
 }
 function convenio(b,cod){const v='68'.includes(b[2])?+b.slice(4,15)/100:null;const s=b[1];const cat='157'.includes(s)?'Imposto':'234'.includes(s)?'Água/Luz/Telefone':null;return{forma:'Boleto',codigo:cod,valor:v||null,vencimento:null,categoria:cat,valido:true,chaveConv:'c'+s+b.slice(15,19)}}
 function lerPix(s){const t={};let i=0;while(i+4<=s.length){const id=s.slice(i,i+2),n=parseInt(s.slice(i+2,i+4),10);if(isNaN(n))break;t[id]=s.slice(i+4,i+4+n);i+=4+n}
-  let ch=null;if(t['26']){const u=t['26'];let j=0;while(j+4<=u.length){const id=u.slice(j,j+2),n=parseInt(u.slice(j+2,j+4),10);if(isNaN(n))break;if(id==='01')ch=u.slice(j+4,j+4+n);j+=4+n}}
+  let ch=null;const u=Object.keys(t).filter(k=>+k>=26&&+k<=51).map(k=>t[k]).find(v=>/br\.gov\.bcb\.pix/i.test(v));if(u){let j=0;while(j+4<=u.length){const id=u.slice(j,j+2),n=parseInt(u.slice(j+2,j+4),10);if(isNaN(n))break;if(id==='01')ch=u.slice(j+4,j+4+n);j+=4+n}}
   return{forma:'Pix',codigo:s,valor:t['54']?+t['54']:null,fornecedor:t['59']?nomeBonito(t['59']):null,vencimento:null,valido:true,chavePix:ch}}
+function lerChavePix(t){ // só a chave: e-mail, aleatória, CNPJ, CPF ou celular
+  const d=t.replace(/\D/g,'');let c=null;
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)||/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t))c=t.toLowerCase();
+  else if(/^\+55[\s\d()-]+$/.test(t)&&/^55\d{10,11}$/.test(d))c='+'+d;
+  else if(/^\(\d{2}\)\s*\d{4,5}[-\s]?\d{4}$/.test(t))c='+55'+d;
+  else if(/^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/.test(t)||/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/.test(t))c=d;
+  return c&&{forma:'Pix',codigo:c,valor:null,vencimento:null,valido:true,chavePix:c}}
 function lerCodigo(raw){
   const t=String(raw||'').trim(),sem=t.replace(/\s/g,'');
   if(/^000201/.test(sem))return lerPix(t.replace(/[\r\n]+/g,''));
+  const chave=lerChavePix(t);if(chave)return chave;
   if(/[a-zà-ú]{3,}/i.test(t))return null;
   const d=t.replace(/\D/g,'');
   if(d.length===47){const ok=mod10(d.slice(0,9))==+d[9]&&mod10(d.slice(10,20))==+d[20]&&mod10(d.slice(21,31))==+d[31];
@@ -355,47 +363,53 @@ $('#interp').onclick=()=>interpretar($('#livre').value);
 function usarCodigo(txt){const loc=lerCodigo(txt);if(!loc){toast('Esse código não é de boleto nem de Pix.');return}interpretar(txt)}
 
 /* ===== câmera: código de barras e QR Code ===== */
-let stream=null,lendo=false,detector=null,zxReader=null;
+let stream=null,lendo=false,detector=null,wasmOk=false,preparo=null,naoPix='';
 const tela=document.createElement('canvas');
-function carregarZX(){return new Promise((ok,no)=>{if(window.ZXing)return ok();const s=document.createElement('script');s.src='zxing.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-async function prepararLeitor(){
-  if(detector||zxReader)return;
-  if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();const q=['itf','qr_code'].filter(x=>f.includes(x));if(q.length===2){detector=new BarcodeDetector({formats:q});return}}catch{}}
-  await carregarZX();const Z=window.ZXing;const h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.ITF,Z.BarcodeFormat.QR_CODE]);h.set(Z.DecodeHintType.TRY_HARDER,true);
-  zxReader=new Z.MultiFormatReader();zxReader.setHints(h);
+function carregarLeitor(){return new Promise((ok,no)=>{if(window.ZXingWASM)return ok();const s=document.createElement('script');s.src='leitor.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function prepararLeitor(){ // usa o leitor do aparelho (se houver) e o leitor próprio, juntos
+  return preparo=preparo||(async()=>{
+    if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();const q=['itf','qr_code'].filter(x=>f.includes(x));if(q.length)detector=new BarcodeDetector({formats:q})}catch{}}
+    try{await carregarLeitor();await ZXingWASM.prepareZXingModule({overrides:{locateFile:(a,b)=>a.endsWith('.wasm')?new URL('leitor.wasm',document.baseURI).href:b+a},fireImmediately:true});wasmOk=true}catch{}
+    if(!wasmOk)preparo=null;
+  })();
 }
-function zxCanvas(c){const Z=window.ZXing;try{const b=new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)));return zxReader.decode(b).getText()}catch{return null}}
 function bom(t){t=String(t||'');if(/^000201/.test(t.replace(/\s/g,'')))return true;const d=t.replace(/\D/g,'');return d.length===44||d.length===47||d.length===48}
-async function lerImagem(fonte,w,h){ // fonte: vídeo, imagem ou bitmap
-  if(detector){try{const r=await detector.detect(fonte);const x=r.map(v=>v.rawValue).find(bom);if(x)return x}catch{}}
-  if(zxReader){const giros=fonte instanceof HTMLVideoElement?[0]:[0,90];
-    for(const g of giros){const k=Math.min(1,1600/Math.max(w,h));const W=Math.round(w*k),H=Math.round(h*k);
-      tela.width=g?H:W;tela.height=g?W:H;const cx=tela.getContext('2d',{willReadFrequently:true});cx.save();if(g){cx.translate(H,0);cx.rotate(Math.PI/2)}cx.drawImage(fonte,0,0,W,H);cx.restore();
-      const x=zxCanvas(tela);if(x&&bom(x))return x}}
+async function lerImagem(fonte,w,h,lados=[1600]){ // fonte: vídeo ou bitmap
+  const achar=l=>{const x=l.find(bom);if(!x&&l[0])naoPix=l[0];return x};
+  if(detector){try{const x=achar((await detector.detect(fonte)).map(v=>v.rawValue));if(x)return x}catch{}}
+  if(wasmOk)for(const lado of lados){
+    const k=Math.min(1,lado/Math.max(w,h));tela.width=Math.round(w*k);tela.height=Math.round(h*k);
+    const cx=tela.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,tela.width,tela.height);cx.drawImage(fonte,0,0,tela.width,tela.height);
+    try{const l=await ZXingWASM.readBarcodes(cx.getImageData(0,0,tela.width,tela.height),{formats:['QRCode','ITF'],tryHarder:true,tryRotate:true,tryInvert:true,tryDownscale:true,maxNumberOfSymbols:8});
+      const x=achar(l.filter(v=>v.isValid!==false).map(v=>v.text));if(x)return x}catch{}
+    if(k===1)break}
   return null;
 }
 async function abrirCamera(){
   if(!navigator.mediaDevices?.getUserMedia){toast('Este aparelho não deixa usar a câmera aqui. Use "Ler de uma foto".');return}
-  $('#scan').hidden=false;$('#scanMsg').textContent='Abrindo a câmera…';
+  naoPix='';$('#scan').hidden=false;$('#scanMsg').textContent='Abrindo a câmera…';
   try{await prepararLeitor()}catch{}
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}
   catch{fecharCamera();toast('A câmera não foi liberada. Libere nas permissões do app.');return}
+  if($('#scan').hidden){fecharCamera();return}
+  try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
   const v=$('#vid');v.srcObject=stream;try{await v.play()}catch{}
   $('#scanMsg').textContent='Aponte para o código de barras do boleto (pode deitar o celular) ou para o QR Code do Pix.';
   lendo=true;const t0=Date.now();
   const passo=async()=>{if(!lendo)return;
     if(v.videoWidth){const x=await lerImagem(v,v.videoWidth,v.videoHeight);if(x){if(navigator.vibrate)navigator.vibrate(80);fecharCamera();usarCodigo(x);return}}
-    if(Date.now()-t0>20000)$('#scanMsg').textContent='Não está lendo? Chegue mais perto, com boa luz, ou cole/digite a linha digitável.';
-    setTimeout(passo,detector?150:300)};
+    if(naoPix)$('#scanMsg').textContent='Li um código, mas ele não é de Pix nem de boleto. Aponte para o QR Code do Pix.';
+    else if(Date.now()-t0>20000)$('#scanMsg').textContent='Não está lendo? Chegue mais perto, com boa luz, ou use "Ler de uma foto ou print".';
+    setTimeout(passo,120)};
   passo();
 }
 function fecharCamera(){lendo=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#vid').srcObject=null;$('#scan').hidden=true}
 $('#ler').onclick=abrirCamera;$('#scanFechar').onclick=fecharCamera;
 $('#foto').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;status('Procurando o código na imagem…');
-  try{await prepararLeitor();const b=await createImageBitmap(f);let x=await lerImagem(b,b.width,b.height);
-    if(!x&&detector){await carregarZX();const Z=window.ZXing;const h=new Map();h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.ITF,Z.BarcodeFormat.QR_CODE]);h.set(Z.DecodeHintType.TRY_HARDER,true);zxReader=new Z.MultiFormatReader();zxReader.setHints(h);const d=detector;detector=null;x=await lerImagem(b,b.width,b.height);detector=d}
-    if(x)usarCodigo(x);else toast('Não achei o código de barras nem o QR Code nessa imagem.');
+  naoPix='';
+  try{await prepararLeitor();const b=await createImageBitmap(f);const x=await lerImagem(b,b.width,b.height,[1600,4000]);
+    if(x)usarCodigo(x);else toast(naoPix?'Li um código nessa imagem, mas ele não é de Pix nem de boleto.':'Não achei o código de barras nem o QR Code nessa imagem.');
   }catch{toast('Não consegui abrir essa imagem.')}finally{status('')}
 };
 
