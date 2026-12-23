@@ -132,7 +132,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);fon
 <main class="wrap">
 <section class="cap" aria-label="Cadastrar pagamento">
   <div class="acts">
-    <button id="ler" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Ler código de barras</button>
+    <button id="ler" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Ler boleto ou Pix</button>
     <button id="falar" class="mic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="lbFalar">Falar</span></button>
     <button id="digitar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Digitar</button>
   </div>
@@ -201,7 +201,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);fon
     <div id="relOut" aria-live="polite"></div>
   </div>
 </section>
-<footer><span>Os dados ficam na sua conta (mesmo login do Minhas contas).</span><button id="sair" class="sec" type="button">Sair desta conta</button></footer>
+<footer><span>Os dados ficam na sua conta (mesmo login do Minhas contas). Versão 5</span><button id="sair" class="sec" type="button">Sair desta conta</button></footer>
 </main>
 
 <div id="scan" hidden>
@@ -246,9 +246,13 @@ function linhaDeBarras(b){ // código de barras (44) -> linha digitável
   return c1+mod10(c1)+c2+mod10(c2)+c3+mod10(c3)+b[4]+b.slice(5,19);
 }
 function convenio(b,cod){const v='68'.includes(b[2])?+b.slice(4,15)/100:null;const s=b[1];const cat='157'.includes(s)?'Imposto':'234'.includes(s)?'Água/Luz/Telefone':null;return{forma:'Boleto',codigo:cod,valor:v||null,vencimento:null,categoria:cat,valido:true,chaveConv:'c'+s+b.slice(15,19)}}
+function infoPix(x){ // alguns Pix, como o da CPFL, trazem o vencimento no texto
+  const re=/\s*\bvenc\w*\.?:?\s*(?:em\s*)?(\d{2})\/(\d{2})\/(\d{4}|\d{2})\b/i,m=x.match(re);let v=null;
+  if(m&&+m[1]>=1&&+m[1]<=31&&+m[2]>=1&&+m[2]<=12)v=(m[3].length===2?'20':'')+m[3]+'-'+m[2]+'-'+m[1];
+  return{vencimento:v,descricao:(v?x.replace(re,''):x).trim()||null}}
 function lerPix(s){const t={};let i=0;while(i+4<=s.length){const id=s.slice(i,i+2),n=parseInt(s.slice(i+2,i+4),10);if(isNaN(n))break;t[id]=s.slice(i+4,i+4+n);i+=4+n}
-  let ch=null;const u=Object.keys(t).filter(k=>+k>=26&&+k<=51).map(k=>t[k]).find(v=>/br\.gov\.bcb\.pix/i.test(v));if(u){let j=0;while(j+4<=u.length){const id=u.slice(j,j+2),n=parseInt(u.slice(j+2,j+4),10);if(isNaN(n))break;if(id==='01')ch=u.slice(j+4,j+4+n);j+=4+n}}
-  return{forma:'Pix',codigo:s,valor:t['54']?+t['54']:null,fornecedor:t['59']?nomeBonito(t['59']):null,vencimento:null,valido:true,chavePix:ch}}
+  let ch=null,info='';const u=Object.keys(t).filter(k=>+k>=26&&+k<=51).map(k=>t[k]).find(v=>/br\.gov\.bcb\.pix/i.test(v));if(u){let j=0;while(j+4<=u.length){const id=u.slice(j,j+2),n=parseInt(u.slice(j+2,j+4),10);if(isNaN(n))break;if(id==='01')ch=u.slice(j+4,j+4+n);if(id==='02')info=u.slice(j+4,j+4+n);j+=4+n}}
+  return{forma:'Pix',codigo:s,valor:t['54']?+t['54']:null,fornecedor:t['59']?nomeBonito(t['59']):null,...infoPix(info),categoria:/\b(cpfl|semae|sabesp|vivo|claro|tim)\b/i.test(t['59']||'')?'Água/Luz/Telefone':null,valido:true,chavePix:ch}}
 function lerChavePix(t){ // só a chave: e-mail, aleatória, CNPJ, CPF ou celular
   const d=t.replace(/\D/g,'');let c=null;
   if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)||/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t))c=t.toLowerCase();
@@ -373,34 +377,52 @@ function prepararLeitor(){ // usa o leitor do aparelho (se houver) e o leitor pr
     if(!wasmOk)preparo=null;
   })();
 }
-function bom(t){t=String(t||'');if(/^000201/.test(t.replace(/\s/g,'')))return true;const d=t.replace(/\D/g,'');return d.length===44||d.length===47||d.length===48}
-async function lerImagem(fonte,w,h,lados=[1600]){ // fonte: vídeo ou bitmap
+function dvBarras(b){ // confere o dígito verificador do código de barras (44 números)
+  if(b[0]==='8'){const x=b.slice(0,3)+b.slice(4);return +b[3]===('67'.includes(b[2])?mod10(x):mod11c(x))}
+  const x=b.slice(0,4)+b.slice(5);let s=0,w=2;for(let i=42;i>=0;i--){s+=+x[i]*w;w=w===9?2:w+1}const d=11-s%11;return +b[4]===(d>9?1:d)}
+function bom(t){t=String(t||'').trim(); // só Pix ou boleto de verdade; o QR da nota fiscal fica de fora
+  if(/^000201/.test(t))return /br\.gov\.bcb\.pix/i.test(t);
+  if(/^\d{44}$/.test(t))return dvBarras(t);
+  return /^[\d.\s-]{47,60}$/.test(t)&&/^(\d{47}|\d{48})$/.test(t.replace(/\D/g,''))&&!!lerCodigo(t)?.valido}
+function nitidez(img,raio,f){ // realça foto borrada (tons de cinza)
+  const w=img.width,h=img.height,d=img.data,n=w*h,g=new Uint8ClampedArray(n),a=new Float32Array(n),c=new Float32Array(n),k=2*raio+1;
+  for(let i=0;i<n;i++)c[i]=g[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+  for(let v=0;v<2;v++){
+    for(let y=0;y<h;y++){const o=y*w;let s=0;for(let x=-raio;x<=raio;x++)s+=c[o+Math.min(w-1,Math.max(0,x))];for(let x=0;x<w;x++){a[o+x]=s/k;s+=c[o+Math.min(w-1,x+raio+1)]-c[o+Math.max(0,x-raio)]}}
+    const s=new Float32Array(w);for(let y=-raio;y<=raio;y++){const o=Math.min(h-1,Math.max(0,y))*w;for(let x=0;x<w;x++)s[x]+=a[o+x]}
+    for(let y=0;y<h;y++){const o=y*w,m=Math.min(h-1,y+raio+1)*w,q=Math.max(0,y-raio)*w;for(let x=0;x<w;x++){c[o+x]=s[x]/k;s[x]+=a[m+x]-a[q+x]}}}
+  for(let i=0;i<n;i++){const v=g[i]+f*(g[i]-c[i]);d[i*4]=d[i*4+1]=d[i*4+2]=v}
+  return img}
+const JEITOS_FOTO=[{l:1600},{l:4000},{l:1000},{l:1600,n:2},{l:1400,n:2},{l:2000,n:2},{l:3600,n:4}];
+const JEITOS_VIDEO=[{l:1600},{l:4000},{l:1920,n:2},{l:1000},{l:1600,n:2}];
+async function lerImagem(fonte,w,h,jeitos){ // fonte: vídeo ou bitmap
   const achar=l=>{const x=l.find(bom);if(!x&&l[0])naoPix=l[0];return x};
   if(detector){try{const x=achar((await detector.detect(fonte)).map(v=>v.rawValue));if(x)return x}catch{}}
-  if(wasmOk)for(const lado of lados){
-    const k=Math.min(1,lado/Math.max(w,h));tela.width=Math.round(w*k);tela.height=Math.round(h*k);
-    const cx=tela.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,tela.width,tela.height);cx.drawImage(fonte,0,0,tela.width,tela.height);
-    try{const l=await ZXingWASM.readBarcodes(cx.getImageData(0,0,tela.width,tela.height),{formats:['QRCode','ITF'],tryHarder:true,tryRotate:true,tryInvert:true,tryDownscale:true,maxNumberOfSymbols:8});
+  if(wasmOk)for(const jt of jeitos){
+    const m=Math.max(w,h),k=jt.n?Math.min(2,jt.l/m):Math.min(1,jt.l/m);tela.width=Math.round(w*k);tela.height=Math.round(h*k);
+    const cx=tela.getContext('2d',{willReadFrequently:true});cx.fillStyle='#fff';cx.fillRect(0,0,tela.width,tela.height);cx.imageSmoothingQuality='high';cx.drawImage(fonte,0,0,tela.width,tela.height);
+    try{let im=cx.getImageData(0,0,tela.width,tela.height);if(jt.n)im=nitidez(im,jt.n,3);
+      const l=await ZXingWASM.readBarcodes(im,{formats:['QRCode','ITF'],tryHarder:true,tryRotate:true,tryInvert:true,tryDownscale:true,maxNumberOfSymbols:8});
       const x=achar(l.filter(v=>v.isValid!==false).map(v=>v.text));if(x)return x}catch{}
-    if(k===1)break}
+    await new Promise(ok=>setTimeout(ok))}
   return null;
 }
 async function abrirCamera(){
   if(!navigator.mediaDevices?.getUserMedia){toast('Este aparelho não deixa usar a câmera aqui. Use "Ler de uma foto".');return}
   naoPix='';$('#scan').hidden=false;$('#scanMsg').textContent='Abrindo a câmera…';
   try{await prepararLeitor()}catch{}
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}},audio:false})}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}},audio:false})}
   catch{fecharCamera();toast('A câmera não foi liberada. Libere nas permissões do app.');return}
   if($('#scan').hidden){fecharCamera();return}
   try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch{}
   const v=$('#vid');v.srcObject=stream;try{await v.play()}catch{}
   $('#scanMsg').textContent='Aponte para o código de barras do boleto (pode deitar o celular) ou para o QR Code do Pix.';
-  lendo=true;const t0=Date.now();
+  lendo=true;const t0=Date.now();let vez=0;
   const passo=async()=>{if(!lendo)return;
-    if(v.videoWidth){const x=await lerImagem(v,v.videoWidth,v.videoHeight);if(x){if(navigator.vibrate)navigator.vibrate(80);fecharCamera();usarCodigo(x);return}}
-    if(naoPix)$('#scanMsg').textContent='Li um código, mas ele não é de Pix nem de boleto. Aponte para o QR Code do Pix.';
-    else if(Date.now()-t0>20000)$('#scanMsg').textContent='Não está lendo? Chegue mais perto, com boa luz, ou use "Ler de uma foto ou print".';
-    setTimeout(passo,120)};
+    if(v.videoWidth){const x=await lerImagem(v,v.videoWidth,v.videoHeight,[JEITOS_VIDEO[vez++%JEITOS_VIDEO.length]]);if(!lendo)return;if(x){if(navigator.vibrate)navigator.vibrate(80);fecharCamera();usarCodigo(x);return}}
+    if(naoPix)$('#scanMsg').textContent='Esse é o QR Code da nota fiscal ou de um site. Aponte para o QR Code escrito "Pix".';
+    else if(Date.now()-t0>7000)$('#scanMsg').textContent='Não está lendo? Chegue mais perto, até o código encher a moldura, ou use "Ler de uma foto ou print".';
+    setTimeout(passo,40)};
   passo();
 }
 function fecharCamera(){lendo=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#vid').srcObject=null;$('#scan').hidden=true}
@@ -408,8 +430,8 @@ $('#ler').onclick=abrirCamera;$('#scanFechar').onclick=fecharCamera;
 $('#foto').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;status('Procurando o código na imagem…');
   naoPix='';
-  try{await prepararLeitor();const b=await createImageBitmap(f);const x=await lerImagem(b,b.width,b.height,[1600,4000]);
-    if(x)usarCodigo(x);else toast(naoPix?'Li um código nessa imagem, mas ele não é de Pix nem de boleto.':'Não achei o código de barras nem o QR Code nessa imagem.');
+  try{await prepararLeitor();const b=await createImageBitmap(f);const x=await lerImagem(b,b.width,b.height,JEITOS_FOTO);
+    if(x)usarCodigo(x);else toast(naoPix?'Só achei o QR Code da nota fiscal ou de um site. Tire a foto do QR Code escrito "Pix".':'Não achei o código de barras nem o QR Code nessa imagem.');
   }catch{toast('Não consegui abrir essa imagem.')}finally{status('')}
 };
 
