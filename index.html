@@ -104,6 +104,8 @@ li.vencido .dt{background:var(--red);color:#fff}li.pago .dt{opacity:.55}
 .vazio{display:block;padding:24px 0;color:var(--mut)}
 footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);font-size:14px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:center}
 
+.tirar{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;margin:10px 0;padding:10px 14px;border:2px solid #111;border-radius:14px;background:#fff;color:#111;font-weight:700;cursor:pointer}
+.tirar svg{width:24px;height:24px;flex:none}
 #scan{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column}
 #scan video{flex:1;width:100%;object-fit:cover;min-height:0}
 #scan .guia{position:absolute;left:8%;right:8%;top:20%;height:46%;border:3px solid var(--red);border-radius:12px;box-shadow:0 0 0 2000px rgb(0 0 0/.35);pointer-events:none}
@@ -136,11 +138,12 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);fon
     <button id="falar" class="mic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="lbFalar">Falar</span></button>
     <button id="digitar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Digitar</button>
   </div>
+  <label class="tirar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Tirar foto do boleto ou Pix<input id="fotoCam" type="file" accept="image/*" capture="environment" hidden></label>
   <div class="livre">
     <textarea id="livre" placeholder="Cole a linha digitável ou o Pix copia e cola, ou escreva: Aluguel do galpão, 3.500 reais, dia 5, todo mês"></textarea>
     <button id="interp" type="button">Cadastrar</button>
   </div>
-  <div class="mini"><label>Ler de uma foto ou print<input id="foto" type="file" accept="image/*" hidden></label></div>
+  <div class="mini"><label>Escolher foto ou print já salvo<input id="foto" type="file" accept="image/*" hidden></label></div>
   <p id="st" role="status"></p>
 </section>
 
@@ -201,7 +204,7 @@ footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--mut);fon
     <div id="relOut" aria-live="polite"></div>
   </div>
 </section>
-<footer><span>Os dados ficam na sua conta (mesmo login do Minhas contas). Versão 5</span><button id="sair" class="sec" type="button">Sair desta conta</button></footer>
+<footer><span>Os dados ficam na sua conta (mesmo login do Minhas contas). Versão 6</span><button id="sair" class="sec" type="button">Sair desta conta</button></footer>
 </main>
 
 <div id="scan" hidden>
@@ -233,7 +236,7 @@ function renderForn(){const dl=document.querySelector('#dlForn');dl.innerHTML=[.
 function acharForn(by,val){if(!val)return null;for(const f of forns.values())if(f[by]===val)return f;return null}
 
 $('#f_categoria').innerHTML='<option value="">—</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('');
-let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3500)}
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,Math.max(3500,t.length*70))}
 function status(t){$('#st').textContent=t}
 
 /* ===== leitura de códigos (boleto e Pix) ===== */
@@ -408,7 +411,7 @@ async function lerImagem(fonte,w,h,jeitos){ // fonte: vídeo ou bitmap
   return null;
 }
 async function abrirCamera(){
-  if(!navigator.mediaDevices?.getUserMedia){toast('Este aparelho não deixa usar a câmera aqui. Use "Ler de uma foto".');return}
+  if(!navigator.mediaDevices?.getUserMedia){toast('Este aparelho não deixa usar a câmera aqui. Use "Tirar foto do boleto ou Pix".');return}
   naoPix='';$('#scan').hidden=false;$('#scanMsg').textContent='Abrindo a câmera…';
   try{await prepararLeitor()}catch{}
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:2560},height:{ideal:1440}},audio:false})}
@@ -421,17 +424,17 @@ async function abrirCamera(){
   const passo=async()=>{if(!lendo)return;
     if(v.videoWidth){const x=await lerImagem(v,v.videoWidth,v.videoHeight,[JEITOS_VIDEO[vez++%JEITOS_VIDEO.length]]);if(!lendo)return;if(x){if(navigator.vibrate)navigator.vibrate(80);fecharCamera();usarCodigo(x);return}}
     if(naoPix)$('#scanMsg').textContent='Esse é o QR Code da nota fiscal ou de um site. Aponte para o QR Code escrito "Pix".';
-    else if(Date.now()-t0>7000)$('#scanMsg').textContent='Não está lendo? Chegue mais perto, até o código encher a moldura, ou use "Ler de uma foto ou print".';
+    else if(Date.now()-t0>7000)$('#scanMsg').textContent='Não está lendo? Chegue mais perto, até o código encher a moldura, ou use "Tirar foto do boleto ou Pix".';
     setTimeout(passo,40)};
   passo();
 }
 function fecharCamera(){lendo=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('#vid').srcObject=null;$('#scan').hidden=true}
 $('#ler').onclick=abrirCamera;$('#scanFechar').onclick=fecharCamera;
-$('#foto').onchange=async e=>{
+$('#foto').onchange=$('#fotoCam').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;status('Procurando o código na imagem…');
   naoPix='';
   try{await prepararLeitor();const b=await createImageBitmap(f);const x=await lerImagem(b,b.width,b.height,JEITOS_FOTO);
-    if(x)usarCodigo(x);else toast(naoPix?'Só achei o QR Code da nota fiscal ou de um site. Tire a foto do QR Code escrito "Pix".':'Não achei o código de barras nem o QR Code nessa imagem.');
+    if(x)usarCodigo(x);else toast(naoPix?'Só achei o QR Code da nota fiscal ou de um site. Tire a foto do QR Code escrito "Pix".':'Não achei o código. Tire outra foto mais de perto, só do código de barras ou do QR Code do Pix.');
   }catch{toast('Não consegui abrir essa imagem.')}finally{status('')}
 };
 
